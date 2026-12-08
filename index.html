@@ -103,11 +103,14 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-3 mt-4">
-    <div id="briefBox" class="hidden mb-4">
-      <button id="briefBtn" class="w-full sm:w-auto flex items-center justify-center gap-2 bg-gold-soft border border-gold/40 text-gold-deep rounded-2xl px-5 py-3 text-sm shadow-soft hover:shadow-lift transition disabled:opacity-60">
-        <span class="font-display italic text-base">Brief</span><span class="text-gold/50">|</span><span>產生攝影師需求清單</span>
+    <div id="briefBox" class="hidden mb-4"><div class="grid grid-cols-2 sm:flex gap-2.5">
+      <button data-brief="photo" class="flex items-center justify-center gap-2 bg-gold-soft border border-gold/40 text-gold-deep rounded-2xl px-4 py-3 text-sm shadow-soft hover:shadow-lift transition disabled:opacity-60">
+        📷 <span>給攝影師的清單</span>
       </button>
-    </div>
+      <button data-brief="makeup" class="flex items-center justify-center gap-2 bg-blush-soft border border-blush/30 text-blush-deep rounded-2xl px-4 py-3 text-sm shadow-soft hover:shadow-lift transition disabled:opacity-60">
+        💄 <span>給設計老師的清單</span>
+      </button>
+    </div></div>
     <div id="status" class="text-center py-24 text-ink-mute text-sm">
       <p class="font-display italic text-2xl text-gold/70 mb-2">loading…</p>
     </div>
@@ -137,18 +140,44 @@
   <div class="bg-paper w-full sm:max-w-lg max-h-[94vh] flex flex-col rounded-t-3xl sm:rounded-3xl p-6 shadow-lift fade-in">
     <div class="flex items-start justify-between mb-3">
       <div>
-        <p class="font-display italic text-gold text-sm">Brief for our photographer</p>
-        <h2 class="font-serif text-lg tracking-wider">攝影師需求清單</h2>
+        <p id="briefEn" class="font-display italic text-gold text-sm">Brief for our photographer</p>
+        <h2 id="briefTitle" class="font-serif text-lg tracking-wider">攝影師需求清單</h2>
       </div>
       <button data-close-brief class="text-ink-mute hover:text-ink text-2xl leading-none">&times;</button>
     </div>
     <p class="text-xs text-ink-mute mb-3">可以直接修改內容，改好再複製。</p>
-    <textarea id="briefText" class="flex-1 min-h-[50vh] w-full bg-ivory/60 border border-line rounded-2xl p-4 text-sm leading-relaxed focus:outline-none focus:border-gold"></textarea>
+    <textarea id="briefText" class="flex-1 min-h-[40vh] w-full bg-ivory/60 border border-line rounded-2xl p-4 text-sm leading-relaxed focus:outline-none focus:border-gold"></textarea>
+    <div class="mt-3">
+      <p class="text-[11px] tracking-[.15em] text-ink-mute mb-2">參考照片・點開可看大圖、長按可存下來</p>
+      <div id="briefRefs" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </div>
     <button id="copyBrief" class="mt-4 w-full bg-ink text-ivory rounded-full py-3.5 text-sm tracking-[.2em] shadow-lift">複製全文</button>
   </div>
 </div>
 
-<div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-ink/95 backdrop-blur text-ivory text-sm px-5 py-2.5 rounded-full shadow-lift"></div>
+<!-- ================= 上傳類型選擇 ================= -->
+<div id="kindModal" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-6">
+  <div class="bg-paper w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 shadow-lift fade-in" style="padding-bottom: calc(1.5rem + env(safe-area-inset-bottom))">
+    <p class="font-display italic text-gold text-sm text-center">Upload</p>
+    <h2 class="font-serif text-lg tracking-wider text-center mb-1">這 <span id="kindCount"></span> 張是？</h2>
+    <p class="text-xs text-ink-mute text-center mb-5">同一批照片會套用同一種類型</p>
+    <div class="grid grid-cols-2 gap-3">
+      <button data-kind="LIKE" class="rounded-2xl border border-blush/30 bg-blush-soft py-5 active:scale-95 transition">
+        <div class="text-2xl text-blush-deep">♥</div>
+        <div class="text-sm text-blush-deep mt-1 font-medium">喜歡</div>
+        <div class="text-[11px] text-ink-mute mt-0.5">想拍成這樣</div>
+      </button>
+      <button data-kind="AVOID" class="rounded-2xl border border-ink/15 bg-ink/5 py-5 active:scale-95 transition">
+        <div class="text-2xl">⚠️</div>
+        <div class="text-sm text-ink mt-1 font-medium">避雷</div>
+        <div class="text-[11px] text-ink-mute mt-0.5">不想拍成這樣</div>
+      </button>
+    </div>
+    <button data-close-kind class="w-full mt-4 text-sm text-ink-mute py-2">取消</button>
+  </div>
+</div>
+
+<div id="toast"class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-ink/95 backdrop-blur text-ivory text-sm px-5 py-2.5 rounded-full shadow-lift"></div>
 
 <script>
 // ================= 請填入 Apps Script 部署後的網址 =================
@@ -164,10 +193,11 @@ const TONE = {
   "新郎": { text: "text-sage-deep", bg: "bg-sage-soft", border: "border-sage/30" },
   "新娘": { text: "text-blush-deep", bg: "bg-blush-soft", border: "border-blush/30" }
 };
-const TABS = [["all", "全部"], ["both", "都喜歡"], ["mine", "待我看"], ["discuss", "待討論"]];
+const TABS = [["all", "全部"], ["both", "都喜歡"], ["avoid", "避雷"], ["mine", "待我看"], ["discuss", "待討論"]];
 const EMPTY = {
   all: ["Start collecting", "還沒有照片，點右下角 ＋ 開始收集吧"],
   both: ["Not yet", "還沒有兩人都喜歡的照片"],
+  avoid: ["Nothing to avoid", "還沒有避雷照片，上傳時選「⚠️ 避雷」就會放到這裡"],
   mine: ["All caught up", "對方傳的照片你都看過了"],
   discuss: ["All good", "目前沒有需要討論的照片"]
 };
@@ -183,17 +213,28 @@ const S = {
 const other = who => who === "新郎" ? "新娘" : "新郎";
 const roleKey = who => who === "新郎" ? "Groom" : "Bride";
 const reactOf = (p, who) => p[roleKey(who) + "React"];
+// 照片類型：LIKE＝喜歡、AVOID＝避雷；各自的「同意／不同意」反應值與按鈕文字
+const KIND = {
+  LIKE:  { agree: "LIKE",  disagree: "PASS", agreeText: "♥ 我也喜歡", disagreeText: "先跳過" },
+  AVOID: { agree: "AVOID", disagree: "OK",   agreeText: "👎 我也不要", disagreeText: "🤔 我覺得還好" }
+};
+const REACT_WORD = { LIKE: "♥ 喜歡", PASS: "先跳過", AVOID: "👎 不要", OK: "🤔 覺得還好", "": "還沒看" };
+const kindOf = p => p.Kind === "AVOID" ? "AVOID" : "LIKE";
+const isAvoid = p => kindOf(p) === "AVOID";
+
 function statusOf(p) {
-  if (p.GroomReact === "LIKE" && p.BrideReact === "LIKE") return "both";
-  if (p.GroomReact === "PASS" || p.BrideReact === "PASS") return "discuss";
+  const k = KIND[kindOf(p)];
+  if (p.GroomReact === k.agree && p.BrideReact === k.agree) return isAvoid(p) ? "avoidBoth" : "both";
+  if (p.GroomReact === k.disagree || p.BrideReact === k.disagree) return "discuss";
   return "waiting";
 }
 const isPendingForMe = p => p.Uploader !== S.me && !reactOf(p, S.me);
 function badge(p) {
-  const s = statusOf(p);
+  const s = statusOf(p), pre = isAvoid(p) ? "⚠️ 避雷・" : "";
   if (s === "both") return ["♥ 都喜歡", "bg-blush text-white"];
-  if (s === "discuss") return ["待討論", "bg-gold-soft/95 text-gold-deep"];
-  return isPendingForMe(p) ? ["等你看", "bg-ink/85 text-ivory"] : ["等對方看", "bg-paper/85 text-ink-soft"];
+  if (s === "avoidBoth") return ["⛔ 都不要", "bg-ink text-ivory"];
+  if (s === "discuss") return [pre + "待討論", "bg-gold-soft/95 text-gold-deep"];
+  return isPendingForMe(p) ? [pre + "等你看", "bg-ink/85 text-ivory"] : [pre + "等對方看", "bg-paper/85 text-ink-soft"];
 }
 
 // ---------- 圖片網址 ----------
@@ -278,9 +319,10 @@ $("#refreshBtn").addEventListener("click", () => refresh(false));
 function paint() { renderTabs(); renderFilters(); renderGallery(); }
 
 function renderTabs() {
-  const c = { all: S.photos.length, both: 0, mine: 0, discuss: 0 };
+  const c = { all: 0, both: 0, avoid: 0, mine: 0, discuss: 0 };
   S.photos.forEach(p => {
     const s = statusOf(p);
+    if (isAvoid(p)) c.avoid++; else c.all++;
     if (s === "both") c.both++;
     if (s === "discuss") c.discuss++;
     if (isPendingForMe(p)) c.mine++;
@@ -322,6 +364,8 @@ $("#filters").addEventListener("click", e => { if (e.target.id === "clearFilters
 
 function visiblePhotos() {
   return S.photos.filter(p => {
+    if (S.tab === "all" && isAvoid(p)) return false;
+    if (S.tab === "avoid" && !isAvoid(p)) return false;
     if (S.tab === "both" && statusOf(p) !== "both") return false;
     if (S.tab === "discuss" && statusOf(p) !== "discuss") return false;
     if (S.tab === "mine" && !isPendingForMe(p)) return false;
@@ -341,14 +385,18 @@ function noteLine(p, who) {
 }
 function cardHtml(p) {
   const [bt, bc] = badge(p);
+  const k = KIND[kindOf(p)];
+  const agreeCls = isAvoid(p)
+    ? "bg-ink/5 text-ink border-ink/20 hover:bg-ink hover:text-ivory"
+    : "bg-blush-soft text-blush-deep border-blush/30 hover:bg-blush hover:text-white";
   const reactBtns = isPendingForMe(p) ? `
     <div class="grid grid-cols-2 gap-1.5">
-      <button data-react="LIKE" class="text-xs py-2 rounded-full bg-blush-soft text-blush-deep border border-blush/30 hover:bg-blush hover:text-white active:scale-95 transition">♥ 我也喜歡</button>
-      <button data-react="PASS" class="text-xs py-2 rounded-full bg-paper text-ink-mute border border-line hover:text-ink-soft active:scale-95 transition">先跳過</button>
+      <button data-react="${k.agree}" class="text-xs py-2 rounded-full border ${agreeCls} active:scale-95 transition">${k.agreeText}</button>
+      <button data-react="${k.disagree}" class="text-xs py-2 rounded-full bg-paper text-ink-mute border border-line hover:text-ink-soft active:scale-95 transition">${k.disagreeText}</button>
     </div>` : "";
-  return `<article data-id="${esc(p.ID)}" class="card fade-in bg-paper rounded-2xl overflow-hidden shadow-soft hover:shadow-lift transition-shadow cursor-pointer">
+  return `<article data-id="${esc(p.ID)}" class="card fade-in bg-paper rounded-2xl overflow-hidden shadow-soft hover:shadow-lift transition-shadow cursor-pointer ${isAvoid(p) ? "ring-1 ring-ink/10" : ""}">
     <div class="relative overflow-hidden">
-      ${imgTag(p.FileID, 600, "w-full h-auto block bg-line/50 min-h-[120px]")}
+      ${imgTag(p.FileID, 600, "w-full h-auto block bg-line/50 min-h-[120px] " + (isAvoid(p) ? "grayscale-[40%]" : ""))}
       <span class="absolute top-2.5 left-2.5 text-[10px] tracking-wide px-2.5 py-1 rounded-full backdrop-blur-md shadow-sm ${bc}">${bt}</span>
       <span class="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full bg-paper/80 backdrop-blur-md text-sm shadow-sm" title="${esc(p.Uploader)}上傳">${ICON[p.Uploader] || ""}</span>
     </div>
@@ -363,8 +411,8 @@ function cardHtml(p) {
 
 function renderGallery() {
   const list = visiblePhotos();
-  const hasBoth = S.photos.some(p => statusOf(p) === "both");
-  $("#briefBox").classList.toggle("hidden", !(S.tab === "both" && hasBoth));
+  const hasBoth = S.photos.some(p => statusOf(p) === "both" || statusOf(p) === "avoidBoth");
+  $("#briefBox").classList.toggle("hidden", !((S.tab === "both" || S.tab === "avoid") && hasBoth));
   const filtered = LABELS.some(([k]) => S.filters[k]);
   $("#status").classList.toggle("hidden", list.length > 0);
   if (!list.length) {
@@ -391,6 +439,7 @@ async function doReact(p, value) {
     const j = await api("react", { id: p.ID, value });
     Object.assign(p, j.photo); afterChange(p);
     if (value === "LIKE" && statusOf(p) === "both") toast("♥ 你們都喜歡這張！");
+    if (value === "AVOID" && statusOf(p) === "avoidBoth") toast("⛔ 已列入避雷清單");
   } catch (e) {
     p[k] = prev; afterChange(p);
     toast("沒有存到：" + e.message);
@@ -441,9 +490,14 @@ function renderDetail() {
   const p = S.current, d = S.draft, me = S.me, oth = other(me);
   const mine = p.Uploader === me, otK = roleKey(oth), myReact = reactOf(p, me);
   const [bt, bc] = badge(p);
-  const word = v => v === "LIKE" ? "♥ 喜歡" : v === "PASS" ? "先跳過" : "還沒看";
+  const avoid = isAvoid(p), k = KIND[kindOf(p)];
+  const word = v => REACT_WORD[v || ""];
+  const upWord = avoid ? "👎 不要" : "♥ 喜歡";
+  const likeWord = avoid ? "不喜歡的點" : "喜歡的點";
   const otherText = [p[otK + "Tags"], p[otK + "Note"]].filter(Boolean).map(esc).join(" ");
   const meTone = TONE[me], othTone = TONE[oth];
+  const agreeOn = avoid ? "bg-ink text-ivory border-ink shadow-soft" : "bg-blush text-white border-blush shadow-soft";
+  const agreeOff = avoid ? "bg-ink/5 text-ink border-ink/20" : "bg-blush-soft text-blush-deep border-blush/30";
 
   $("#dBody").innerHTML = `
     <div class="flex items-center justify-between gap-2">
@@ -451,7 +505,8 @@ function renderDetail() {
       <span class="text-[11px] text-ink-mute">${ICON[p.Uploader] || ""} ${esc(p.Uploader)}上傳・${esc(p.Timestamp)}</span>
     </div>
 
-    ${p.Style || p.AISummary ? `<div class="border-l-2 border-gold/60 pl-4">
+    ${p.Style || p.AISummary ? `<div class="border-l-2 ${avoid ? "border-ink/40" : "border-gold/60"} pl-4">
+      ${avoid ? `<p class="text-[11px] tracking-[.15em] text-ink-mute mb-0.5">⚠️ 避雷照・AI 看到的雷點</p>` : ""}
       ${p.Style ? `<p class="font-serif text-xl tracking-[.15em] text-gold-deep leading-tight">${esc(p.Style)}</p>` : ""}
       ${p.AISummary ? `<p class="text-sm text-ink-soft mt-1 leading-relaxed">${esc(p.AISummary)}</p>` : ""}
     </div>` : ""}
@@ -460,18 +515,18 @@ function renderDetail() {
       ${sectionTitle("Us", mine ? "你的看法" : "兩人的看法")}
       ${mine
         ? `<div class="space-y-1.5 text-sm">
-             <p class="${meTone.text}">${ICON[me]} 你：♥ 喜歡（你上傳的）</p>
+             <p class="${meTone.text}">${ICON[me]} 你：${upWord}（你上傳的${avoid ? "避雷照" : ""}）</p>
              <p class="${othTone.text}">${ICON[oth]} ${oth}：${word(reactOf(p, oth))}</p>
            </div>`
-        : `<p class="text-sm mb-3 ${othTone.text}">${ICON[oth]} ${oth}：♥ 喜歡（${oth}上傳的）</p>
+        : `<p class="text-sm mb-3 ${othTone.text}">${ICON[oth]} ${oth}：${upWord}（${oth}上傳的${avoid ? "避雷照" : ""}）</p>
            <div class="grid grid-cols-2 gap-2.5">
-             <button data-dreact="LIKE" class="py-2.5 rounded-full text-sm border transition ${myReact === "LIKE" ? "bg-blush text-white border-blush shadow-soft" : "bg-blush-soft text-blush-deep border-blush/30"}">♥ 我也喜歡</button>
-             <button data-dreact="PASS" class="py-2.5 rounded-full text-sm border transition ${myReact === "PASS" ? "bg-ink text-ivory border-ink shadow-soft" : "bg-paper text-ink-mute border-line"}">先跳過</button>
+             <button data-dreact="${k.agree}" class="py-2.5 rounded-full text-sm border transition ${myReact === k.agree ? agreeOn : agreeOff}">${k.agreeText}</button>
+             <button data-dreact="${k.disagree}" class="py-2.5 rounded-full text-sm border transition ${myReact === k.disagree ? "bg-gold-deep text-ivory border-gold-deep shadow-soft" : "bg-paper text-ink-mute border-line"}">${k.disagreeText}</button>
            </div>`}
     </section>
 
     <section>
-      ${sectionTitle("Why I love it", ICON[me] + " 我喜歡的點", meTone.text)}
+      ${sectionTitle(avoid ? "Why not" : "Why I love it", ICON[me] + " 我" + likeWord, meTone.text)}
       <div class="flex flex-wrap gap-1.5">
         ${S.options.LikeTags.map(t => `<button data-tag="${esc(t)}" class="text-xs px-3 py-1.5 rounded-full border transition ${d.tags.includes(t) ? "bg-ink text-ivory border-ink" : "bg-paper text-ink-soft border-line hover:border-gold/60"}">${esc(t)}</button>`).join("")}
       </div>
@@ -480,7 +535,7 @@ function renderDetail() {
     </section>
 
     <section class="${othTone.bg} rounded-2xl px-4 py-3.5">
-      <div class="text-[11px] tracking-[.15em] ${othTone.text} mb-1">${ICON[oth]} ${oth}喜歡的點</div>
+      <div class="text-[11px] tracking-[.15em] ${othTone.text} mb-1">${ICON[oth]} ${oth}${likeWord}</div>
       <p class="text-sm text-ink-soft">${otherText || '<span class="text-xs text-ink-mute">還沒寫</span>'}</p>
     </section>
 
@@ -555,18 +610,33 @@ async function deletePhoto() {
   }
 }
 
-// ---------- 攝影師需求清單 ----------
-$("#briefBtn").addEventListener("click", async () => {
-  const btn = $("#briefBtn"), html = btn.innerHTML;
-  btn.disabled = true; btn.textContent = "AI 整理中，大約 10～30 秒…";
+// ---------- 攝影師／化妝師需求清單 ----------
+const BRIEF = {
+  photo:  { en: "Brief for our photographer", zh: "攝影師需求清單", wait: "AI 整理中，約 10～30 秒…" },
+  makeup: { en: "Brief for our hair & makeup artist", zh: "設計老師妝髮需求清單", wait: "AI 看照片中，約 30～60 秒…" }
+};
+$("#briefBox").addEventListener("click", async e => {
+  const btn = e.target.closest("[data-brief]");
+  if (!btn || btn.disabled) return;
+  const target = btn.dataset.brief, cfg = BRIEF[target], html = btn.innerHTML;
+  document.querySelectorAll("[data-brief]").forEach(b => { b.disabled = true; });
+  btn.textContent = cfg.wait;
   try {
-    const j = await api("brief");
+    const j = await api("brief", { target });
+    $("#briefEn").textContent = cfg.en;
+    $("#briefTitle").textContent = cfg.zh;
     $("#briefText").value = j.text.trim();
+    $("#briefRefs").innerHTML = (j.refs || []).map(r => `
+      <a href="https://drive.google.com/file/d/${encodeURIComponent(r.fileId)}/view" target="_blank" rel="noopener" class="relative shrink-0 block">
+        ${imgTag(r.fileId, 300, "w-20 h-24 object-cover rounded-xl border border-line " + (r.avoid ? "grayscale-[40%]" : ""))}
+        <span class="absolute bottom-1 left-1 text-[10px] px-1.5 py-px rounded-full ${r.avoid ? "bg-ink text-ivory" : "bg-paper/90 text-ink"}">${r.no}${r.avoid ? " 避雷" : ""}</span>
+      </a>`).join("");
     $("#briefModal").classList.remove("hidden");
   } catch (e) {
     toast(e.message);
   } finally {
-    btn.disabled = false; btn.innerHTML = html;
+    btn.innerHTML = html;
+    document.querySelectorAll("[data-brief]").forEach(b => { b.disabled = false; });
   }
 });
 $("#briefModal").addEventListener("click", e => {
@@ -583,11 +653,24 @@ $("#copyBrief").addEventListener("click", async () => {
 let queue = [], running = 0, barTimer = null;
 const MAX_PARALLEL = 2;
 
+let pickedFiles = [];
 $("#fab").addEventListener("click", () => $("#fileInput").click());
 $("#fileInput").addEventListener("change", e => {
-  [...e.target.files].forEach(file => queue.push({ file, state: "pending" }));
+  pickedFiles = [...e.target.files];
   e.target.value = "";
-  pump();
+  if (!pickedFiles.length) return;
+  $("#kindCount").textContent = pickedFiles.length;
+  $("#kindModal").classList.remove("hidden");
+});
+$("#kindModal").addEventListener("click", e => {
+  const b = e.target.closest("[data-kind]");
+  if (!b && e.target.id !== "kindModal" && !e.target.closest("[data-close-kind]")) return;
+  $("#kindModal").classList.add("hidden");
+  if (b) {
+    pickedFiles.forEach(file => queue.push({ file, kind: b.dataset.kind, state: "pending" }));
+    pump();
+  }
+  pickedFiles = [];
 });
 
 function pump() {
@@ -607,7 +690,7 @@ async function runJob(job) {
       job.image = toJpeg(img, 1400, 0.82);
       job.aiImage = toJpeg(img, 768, 0.8);
     }
-    const j = await api("upload", { image: job.image, aiImage: job.aiImage });
+    const j = await api("upload", { image: job.image, aiImage: job.aiImage, kind: job.kind });
     S.photos.unshift(j.photo);
     job.state = "done"; job.image = job.aiImage = null;
     paint();
