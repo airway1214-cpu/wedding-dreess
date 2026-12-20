@@ -71,13 +71,14 @@
       <span class="font-display italic text-ink-mute text-sm">just the two of us</span>
       <span class="h-px w-8 bg-gold/40"></span>
     </div>
-    <input id="pwInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="通關密碼"
-      class="w-full text-center tracking-[.4em] bg-paper border border-line rounded-full px-5 py-3.5 mb-6 placeholder:tracking-[.2em] placeholder:text-ink-mute focus:outline-none focus:border-gold focus:ring-4 focus:ring-gold/10 transition">
+    <input id="pwInput" type="password" inputmode="text" autocomplete="current-password" placeholder="通關密碼"
+      class="w-full text-center tracking-[.35em] bg-paper border border-line rounded-full px-5 py-3.5 mb-6 placeholder:tracking-[.2em] placeholder:text-ink-mute focus:outline-none focus:border-gold focus:ring-4 focus:ring-gold/10 transition">
     <p class="text-[11px] tracking-[.3em] text-ink-mute mb-2.5">我 是</p>
-    <div class="grid grid-cols-2 gap-2.5 mb-6">
+    <div class="grid grid-cols-2 gap-2.5 mb-2.5">
       <button type="button" data-role="新郎" class="role-btn">🤵🏻 新郎</button>
       <button type="button" data-role="新娘" class="role-btn">👰🏻‍♀️ 新娘</button>
     </div>
+    <button type="button" data-role="工作人員" class="role-btn w-full mb-6">👀 工作人員（唯讀檢視）</button>
     <button id="loginBtn" class="w-full bg-ink hover:bg-ink/90 text-ivory rounded-full py-3.5 text-sm tracking-[.3em] shadow-lift transition disabled:opacity-60">進 入</button>
     <p id="loginErr" class="text-xs text-blush-deep mt-4 min-h-[1rem]"></p>
   </div>
@@ -103,6 +104,10 @@
   </header>
 
   <main class="max-w-6xl mx-auto px-3 mt-4">
+    <div id="staffBanner" class="hidden mb-3 rounded-2xl bg-paper border border-line px-4 py-2.5 text-xs text-ink-soft flex items-center gap-2">
+      <span>👀</span>
+      <span>目前為 <strong>工作人員檢視模式</strong>（唯讀，僅供瀏覽結果與筆記，無法新增或修改）</span>
+    </div>
     <div id="briefBox" class="hidden mb-4"><div class="grid grid-cols-2 sm:flex gap-2.5">
       <button data-brief="photo" class="flex items-center justify-center gap-2 bg-gold-soft border border-gold/40 text-gold-deep rounded-2xl px-4 py-3 text-sm shadow-soft hover:shadow-lift transition disabled:opacity-60">
         📷 <span>給攝影師的清單</span>
@@ -177,7 +182,7 @@
   </div>
 </div>
 
-<div id="toast"class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-ink/95 backdrop-blur text-ivory text-sm px-5 py-2.5 rounded-full shadow-lift"></div>
+<div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-ink/95 backdrop-blur text-ivory text-sm px-5 py-2.5 rounded-full shadow-lift"></div>
 
 <script>
 // ================= 請填入 Apps Script 部署後的網址 =================
@@ -188,7 +193,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const LABELS = [["Category", "👗", "服裝"], ["Color", "🎨", "顏色"], ["Location", "📍", "地點"], ["TimeOfDay", "🕒", "時段"], ["Style", "✨", "風格"]];
-const ICON = { "新郎": "🤵🏻", "新娘": "👰🏻‍♀️" };
+const ICON = { "新郎": "🤵🏻", "新娘": "👰🏻‍♀️", "工作人員": "👀" };
 const TONE = {
   "新郎": { text: "text-sage-deep", bg: "bg-sage-soft", border: "border-sage/30" },
   "新娘": { text: "text-blush-deep", bg: "bg-blush-soft", border: "border-blush/30" }
@@ -210,10 +215,10 @@ const S = {
 };
 
 // ---------- 狀態判斷 ----------
+const isStaff = () => S.me === "工作人員";
 const other = who => who === "新郎" ? "新娘" : "新郎";
 const roleKey = who => who === "新郎" ? "Groom" : "Bride";
 const reactOf = (p, who) => p[roleKey(who) + "React"];
-// 照片類型：LIKE＝喜歡、AVOID＝避雷；各自的「同意／不同意」反應值與按鈕文字
 const KIND = {
   LIKE:  { agree: "LIKE",  disagree: "PASS", agreeText: "♥ 我也喜歡", disagreeText: "先跳過" },
   AVOID: { agree: "AVOID", disagree: "OK",   agreeText: "👎 我也不要", disagreeText: "🤔 我覺得還好" }
@@ -228,12 +233,13 @@ function statusOf(p) {
   if (p.GroomReact === k.disagree || p.BrideReact === k.disagree) return "discuss";
   return "waiting";
 }
-const isPendingForMe = p => p.Uploader !== S.me && !reactOf(p, S.me);
+const isPendingForMe = p => !isStaff() && p.Uploader !== S.me && !reactOf(p, S.me);
 function badge(p) {
   const s = statusOf(p), pre = isAvoid(p) ? "⚠️ 避雷・" : "";
   if (s === "both") return ["♥ 都喜歡", "bg-blush text-white"];
   if (s === "avoidBoth") return ["⛔ 都不要", "bg-ink text-ivory"];
   if (s === "discuss") return [pre + "待討論", "bg-gold-soft/95 text-gold-deep"];
+  if (isStaff()) return [pre + "待確認", "bg-paper/85 text-ink-soft"];
   return isPendingForMe(p) ? [pre + "等你看", "bg-ink/85 text-ivory"] : [pre + "等對方看", "bg-paper/85 text-ink-soft"];
 }
 
@@ -256,6 +262,7 @@ async function load() {
   const j = await api("list");
   S.photos = j.photos;
   S.options = j.options;
+  if (j.role === "staff") S.me = "工作人員";
 }
 
 async function refresh(silent) {
@@ -271,7 +278,9 @@ let pickedRole = "";
 function paintRoles() {
   document.querySelectorAll(".role-btn").forEach(b => {
     const on = b.dataset.role === pickedRole;
+    const isStaffBtn = b.dataset.role === "工作人員";
     b.className = "role-btn py-3 rounded-full border text-sm transition " +
+      (isStaffBtn ? "w-full mb-6 " : "") +
       (on ? "bg-ink text-ivory border-ink shadow-soft" : "bg-paper text-ink-soft border-line hover:border-gold/60");
   });
 }
@@ -286,20 +295,24 @@ function showLogin(msg = "") {
 function showApp() {
   $("#loginView").classList.add("hidden");
   $("#appView").classList.remove("hidden");
-  $("#meLabel").textContent = `${ICON[S.me]} ${S.me}`;
+  $("#meLabel").textContent = `${ICON[S.me] || ""} ${S.me}`;
+  const staff = isStaff();
+  $("#fab").classList.toggle("hidden", staff);
+  $("#staffBanner").classList.toggle("hidden", !staff);
+  if (staff && S.tab === "mine") S.tab = "all";
 }
 document.querySelectorAll(".role-btn").forEach(b => b.addEventListener("click", () => { pickedRole = b.dataset.role; paintRoles(); }));
 $("#loginBtn").addEventListener("click", async () => {
   const pw = $("#pwInput").value.trim();
   if (!pw) return ($("#loginErr").textContent = "請輸入通關密碼");
-  if (!pickedRole) return ($("#loginErr").textContent = "請選擇你是新郎還是新娘");
+  if (!pickedRole) return ($("#loginErr").textContent = "請選擇你的身分");
   S.pw = pw; S.me = pickedRole;
   const btn = $("#loginBtn");
   btn.disabled = true; btn.textContent = "確認中…";
   try {
     await load();
     localStorage.setItem("wall_pw", pw);
-    localStorage.setItem("wall_me", pickedRole);
+    localStorage.setItem("wall_me", S.me);
     showApp(); paint();
   } catch (e) {
     $("#loginErr").textContent = e.message;
@@ -309,7 +322,7 @@ $("#loginBtn").addEventListener("click", async () => {
 });
 $("#pwInput").addEventListener("keydown", e => { if (e.key === "Enter") $("#loginBtn").click(); });
 $("#switchBtn").addEventListener("click", () => {
-  if (!confirm("要切換身分嗎？")) return;
+  if (!confirm("要切換身分或登出嗎？")) return;
   S.me = ""; localStorage.removeItem("wall_me");
   showLogin();
 });
@@ -327,7 +340,8 @@ function renderTabs() {
     if (s === "discuss") c.discuss++;
     if (isPendingForMe(p)) c.mine++;
   });
-  $("#tabs").innerHTML = TABS.map(([k, name]) => {
+  const tabs = isStaff() ? TABS.filter(([k]) => k !== "mine") : TABS;
+  $("#tabs").innerHTML = tabs.map(([k, name]) => {
     const on = S.tab === k, n = c[k], hot = k === "mine" && n > 0;
     const num = n
       ? ` <span class="ml-0.5 text-[10px] px-1.5 py-px rounded-full ${hot ? "bg-blush text-white" : on ? "bg-gold-soft text-gold-deep" : "bg-line/70 text-ink-mute"}">${n}</span>`
@@ -416,7 +430,8 @@ function renderGallery() {
   const filtered = LABELS.some(([k]) => S.filters[k]);
   $("#status").classList.toggle("hidden", list.length > 0);
   if (!list.length) {
-    const [en, zh] = filtered ? ["No match", "沒有符合篩選條件的照片"] : EMPTY[S.tab];
+    let [en, zh] = filtered ? ["No match", "沒有符合篩選條件的照片"] : EMPTY[S.tab];
+    if (!filtered && isStaff() && S.tab === "all") [en, zh] = ["No photos yet", "新人還沒有上傳照片"];
     $("#status").innerHTML = `<p class="font-display italic text-2xl text-gold/80 mb-1.5">${en}</p><p>${zh}</p>`;
   }
   $("#gallery").innerHTML = list.map(cardHtml).join("");
@@ -428,11 +443,12 @@ $("#gallery").addEventListener("click", e => {
   const p = S.photos.find(x => x.ID === card.dataset.id);
   if (!p) return;
   const r = e.target.closest("[data-react]");
-  if (r) return doReact(p, r.dataset.react);
+  if (r && !isStaff()) return doReact(p, r.dataset.react);
   openDetail(p);
 });
 
 async function doReact(p, value) {
+  if (isStaff()) return;
   const k = roleKey(S.me) + "React", prev = p[k];
   p[k] = value; afterChange(p);
   try {
@@ -453,12 +469,16 @@ function afterChange(p) {
 // ---------- 詳情 ----------
 function openDetail(p) {
   S.current = p;
-  const myK = roleKey(S.me);
-  S.draft = {
-    labels: Object.fromEntries(LABELS.map(([k]) => [k, p[k] || ""])),
-    tags: (p[myK + "Tags"] || "").split("、").filter(Boolean),
-    note: p[myK + "Note"] || ""
-  };
+  if (!isStaff()) {
+    const myK = roleKey(S.me);
+    S.draft = {
+      labels: Object.fromEntries(LABELS.map(([k]) => [k, p[k] || ""])),
+      tags: (p[myK + "Tags"] || "").split("、").filter(Boolean),
+      note: p[myK + "Note"] || ""
+    };
+  } else {
+    S.draft = null;
+  }
   const img = $("#dImg");
   img.onerror = function () { this.onerror = null; this.src = altThumb(p.FileID, 1600); };
   img.src = thumb(p.FileID, 1600);
@@ -468,6 +488,7 @@ function openDetail(p) {
 }
 
 function isDirty() {
+  if (isStaff()) return false;
   const p = S.current, d = S.draft, myK = roleKey(S.me);
   if (!p || !d) return false;
   return LABELS.some(([k]) => (p[k] || "") !== d.labels[k]) ||
@@ -487,13 +508,65 @@ const sectionTitle = (en, zh, cls = "text-ink-mute") =>
   `<div class="flex items-baseline gap-2 mb-2.5"><span class="font-display italic text-gold text-[15px]">${en}</span><span class="text-[11px] tracking-[.15em] ${cls}">${zh}</span></div>`;
 
 function renderDetail() {
-  const p = S.current, d = S.draft, me = S.me, oth = other(me);
-  const mine = p.Uploader === me, otK = roleKey(oth), myReact = reactOf(p, me);
+  const p = S.current;
   const [bt, bc] = badge(p);
   const avoid = isAvoid(p), k = KIND[kindOf(p)];
   const word = v => REACT_WORD[v || ""];
   const upWord = avoid ? "👎 不要" : "♥ 喜歡";
   const likeWord = avoid ? "不喜歡的點" : "喜歡的點";
+
+  // 工作人員：純唯讀檢視模式
+  if (isStaff()) {
+    const noteBlock = who => {
+      const rk = roleKey(who), tone = TONE[who];
+      const txt = [p[rk + "Tags"], p[rk + "Note"]].filter(Boolean).map(esc).join(" ");
+      return `<section class="${tone.bg} rounded-2xl px-4 py-3.5">
+        <div class="text-[11px] tracking-[.15em] ${tone.text} mb-1">${ICON[who]} ${who}${likeWord}</div>
+        <p class="text-sm text-ink-soft">${txt || '<span class="text-xs text-ink-mute">還沒寫</span>'}</p>
+      </section>`;
+    };
+    $("#dBody").innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs tracking-wide px-3 py-1 rounded-full ${bc}">${bt}</span>
+        <span class="text-[11px] text-ink-mute">${ICON[p.Uploader] || ""} ${esc(p.Uploader)}上傳・${esc(p.Timestamp)}</span>
+      </div>
+
+      ${p.Style || p.AISummary ? `<div class="border-l-2 ${avoid ? "border-ink/40" : "border-gold/60"} pl-4">
+        ${avoid ? `<p class="text-[11px] tracking-[.15em] text-ink-mute mb-0.5">⚠️ 避雷照・AI 看到的雷點</p>` : ""}
+        ${p.Style ? `<p class="font-serif text-xl tracking-[.15em] text-gold-deep leading-tight">${esc(p.Style)}</p>` : ""}
+        ${p.AISummary ? `<p class="text-sm text-ink-soft mt-1 leading-relaxed">${esc(p.AISummary)}</p>` : ""}
+      </div>` : ""}
+
+      <section>
+        ${sectionTitle("Couple", "兩人的看法")}
+        <div class="space-y-1.5 text-sm">
+          <p class="${TONE["新郎"].text}">${ICON["新郎"]} 新郎：${word(reactOf(p, "新郎"))}</p>
+          <p class="${TONE["新娘"].text}">${ICON["新娘"]} 新娘：${word(reactOf(p, "新娘"))}</p>
+        </div>
+      </section>
+
+      <div class="space-y-3">
+        ${noteBlock("新郎")}
+        ${noteBlock("新娘")}
+      </div>
+
+      <section>
+        ${sectionTitle("Details", "分類標籤")}
+        <div class="flex flex-wrap gap-2">${LABELS.filter(([key]) => p[key]).map(([key, icon, name]) =>
+          `<span class="text-xs text-ink-soft bg-ivory border border-line px-3 py-1.5 rounded-full">${icon} ${name}：${esc(p[key])}</span>`
+        ).join("") || '<span class="text-xs text-ink-mute">無標籤</span>'}</div>
+      </section>
+
+      <div class="flex items-center justify-between gap-2 pt-4 border-t border-line">
+        <span class="text-xs text-ink-mute">👀 工作人員唯讀檢視</span>
+        <button data-close class="text-sm px-6 py-2.5 rounded-full bg-ink text-ivory shadow-soft hover:bg-ink/90 transition">關閉</button>
+      </div>`;
+    return;
+  }
+
+  // 新郎／新娘：原本完整編輯模式
+  const d = S.draft, me = S.me, oth = other(me);
+  const mine = p.Uploader === me, otK = roleKey(oth), myReact = reactOf(p, me);
   const otherText = [p[otK + "Tags"], p[otK + "Note"]].filter(Boolean).map(esc).join(" ");
   const meTone = TONE[me], othTone = TONE[oth];
   const agreeOn = avoid ? "bg-ink text-ivory border-ink shadow-soft" : "bg-blush text-white border-blush shadow-soft";
@@ -542,11 +615,11 @@ function renderDetail() {
     <section>
       ${sectionTitle("Details", "標籤・AI 判讀，可以修改")}
       <div class="grid grid-cols-2 gap-x-3 gap-y-2.5">
-        ${LABELS.map(([k, icon, name]) => `
+        ${LABELS.map(([key, icon, name]) => `
           <label class="text-[11px] text-ink-mute">${icon} ${name}
-            <select data-label="${k}" class="mt-1 w-full bg-paper border border-line rounded-xl pl-3 py-2 text-sm text-ink focus:outline-none focus:border-gold">
+            <select data-label="${key}" class="mt-1 w-full bg-paper border border-line rounded-xl pl-3 py-2 text-sm text-ink focus:outline-none focus:border-gold">
               <option value="">—</option>
-              ${S.options[k].map(o => `<option value="${esc(o)}" ${d.labels[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}
+              ${S.options[key].map(o => `<option value="${esc(o)}" ${d.labels[key] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}
             </select>
           </label>`).join("")}
       </div>
@@ -561,12 +634,13 @@ function renderDetail() {
 
 $("#detailModal").addEventListener("click", e => {
   if (e.target.id === "detailModal" || e.target.closest("[data-close]")) return closeDetail();
+  if (isStaff()) return;
   const p = S.current;
   if (!p) return;
   const rb = e.target.closest("[data-dreact]");
   if (rb) {
     const v = rb.dataset.dreact;
-    return doReact(p, reactOf(p, S.me) === v ? "" : v); // 再按一次＝取消
+    return doReact(p, reactOf(p, S.me) === v ? "" : v);
   }
   const tb = e.target.closest("[data-tag]");
   if (tb) {
@@ -654,7 +728,7 @@ let queue = [], running = 0, barTimer = null;
 const MAX_PARALLEL = 2;
 
 let pickedFiles = [];
-$("#fab").addEventListener("click", () => $("#fileInput").click());
+$("#fab").addEventListener("click", () => { if (!isStaff()) $("#fileInput").click(); });
 $("#fileInput").addEventListener("change", e => {
   pickedFiles = [...e.target.files];
   e.target.value = "";
@@ -733,7 +807,7 @@ function updateBar() {
   bar.classList.remove("hidden");
   clearTimeout(barTimer);
   if (active) {
-    bar.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span> 上傳＋AI 判讀中　${done} / ${total}`;
+    bar.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold animate-pulse"></span> 上傳＋AI 判讀中 ${done} / ${total}`;
   } else if (failed) {
     bar.innerHTML = `<span class="text-blush">●</span> ${failed} 張上傳失敗 <button id="retryBtn" class="text-gold font-medium">重試</button><button id="dropBtn" class="text-ink-mute">略過</button>`;
   } else {
