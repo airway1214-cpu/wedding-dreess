@@ -75,45 +75,4 @@
       class="w-full text-center tracking-[.35em] bg-paper border border-line rounded-full px-5 py-3.5 mb-6 placeholder:tracking-[.2em] placeholder:text-ink-mute focus:outline-none focus:border-gold focus:ring-4 focus:ring-gold/10 transition">
     <p class="text-[11px] tracking-[.3em] text-ink-mute mb-2.5">我 是</p>
     <div class="grid grid-cols-2 gap-2.5 mb-2.5">
-      <button type="button" data-role="新郎" class="role-btn">🤵🏻 新郎</button>
-      <button type="button" data-role="新娘" class="role-btn">👰🏻‍♀️ 新娘</button>
-    </div>
-    <button type="button" data-role="工作人員" class="role-btn w-full mb-6">👀 工作人員（唯讀檢視）</button>
-    <button id="loginBtn" class="w-full bg-ink hover:bg-ink/90 text-ivory rounded-full py-3.5 text-sm tracking-[.3em] shadow-lift transition disabled:opacity-60">進 入</button>
-    <p id="loginErr" class="text-xs text-blush-deep mt-4 min-h-[1rem]"></p>
-  </div>
-</div>
-
-<!-- ================= 主畫面 ================= -->
-<div id="appView" class="hidden pb-32">
-  <header class="sticky top-0 z-30 bg-ivory/90 backdrop-blur-md border-b border-line">
-    <div class="max-w-6xl mx-auto px-4 pt-3.5 flex items-center justify-between">
-      <div class="leading-tight">
-        <p class="font-display italic text-gold text-sm">Our Wedding Moodboard</p>
-        <h1 class="font-serif text-lg tracking-[.15em] text-ink">婚紗靈感牆</h1>
-      </div>
-      <div class="flex items-center gap-1.5 text-xs">
-        <button id="refreshBtn" class="w-9 h-9 rounded-full text-ink-soft hover:bg-paper hover:shadow-soft transition" title="重新整理">↻</button>
-        <button id="switchBtn" class="h-9 px-3.5 rounded-full bg-paper border border-line text-ink-soft shadow-soft hover:border-gold/60 transition" title="切換身分">
-          <span id="meLabel"></span> <span class="text-ink-mute">⇄</span>
-        </button>
-      </div>
-    </div>
-    <nav id="tabs" class="max-w-6xl mx-auto px-2.5 mt-2 flex gap-0.5 overflow-x-auto no-scrollbar"></nav>
-    <div id="filters" class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar border-t border-line/70"></div>
-  </header>
-
-  <main class="max-w-6xl mx-auto px-3 mt-3">
-    <div id="staffBanner" class="hidden mb-3 rounded-2xl bg-paper border border-line px-4 py-2.5 text-xs text-ink-soft flex items-center gap-2">
-      <span>👀</span>
-      <span>目前為 <strong>工作人員檢視模式</strong>（唯讀，僅供瀏覽結果與筆記，無法新增或修改）</span>
-    </div>
-    <div id="briefBox" class="hidden mb-3"><div class="grid grid-cols-2 sm:flex gap-2">
-      <button data-brief="photo" class="flex items-center justify-center gap-1.5 bg-gold-soft border border-gold/40 text-gold-deep rounded-full px-4 py-2 text-xs font-medium shadow-soft hover:shadow-lift transition disabled:opacity-60">
-        📷 <span>給攝影師的清單</span>
-      </button>
-      <button data-brief="makeup" class="flex items-center justify-center gap-1.5 bg-blush-soft border border-blush/30 text-blush-deep rounded-full px-4 py-2 text-xs font-medium shadow-soft hover:shadow-lift transition disabled:opacity-60">
-        💄 <span>給設計老師的清單</span>
-      </button>
-    </div></div>
-    <div id="status" class="text-center py-2
+      <button type="button" data-role="新郎" class="role-btn
